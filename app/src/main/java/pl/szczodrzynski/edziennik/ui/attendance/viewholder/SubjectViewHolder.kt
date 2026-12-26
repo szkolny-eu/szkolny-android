@@ -41,14 +41,18 @@ class SubjectViewHolder(
 
         b.attendanceBar.setAttendanceData(item.typeCountMap.map { manager.getAttendanceColor(it.key) to it.value })
 
-        b.percentage.isVisible = true
-
-        if (item.percentage == 0f) {
-            b.percentage.isVisible = false
+        val percentage = item.count.percentage
+        b.percentage.isVisible = percentage != null
+        if (percentage == null)
             b.percentage.text = null
-        }
-        else {
-            b.percentage.setText(R.string.attendance_percentage_format, item.percentage)
-        }
+        else
+            b.percentage.setText(R.string.attendance_percentage_format, percentage)
+
+        val limit = if (manager.showAbsenceLimit)
+            manager.getAbsenceLimitString(activity, item.count)
+        else
+            null
+        b.absenceLimit.isVisible = limit != null
+        b.absenceLimit.text = limit
     }
 }

@@ -22,5 +22,5 @@ data class AttendanceSubject(
         get() = field || items.any { it.baseType != Attendance.TYPE_PRESENT && !it.seen }
 
     var typeCountMap: Map<AttendanceType, Int> = mapOf()
-    var percentage: Float = 0f
+    var count = AttendanceCount(0, 0)
 }

@@ -151,17 +151,17 @@ class AttendanceListFragment : LazyFragment(), CoroutineScope {
                     return items.toMutableList()
                 var element = iterator.next()
                 while (iterator.hasNext()) {
-                    var nextElement = iterator.next()
-                    while (Date.diffDays(element.rangeStart, nextElement.rangeStart) <= 1 && iterator.hasNext()) {
+                    val nextElement = iterator.next()
+                    if (Date.diffDays(element.rangeStart, nextElement.rangeStart) <= 1) {
                         if (element.rangeEnd == null)
                             element.rangeEnd = element.rangeStart
 
                         element.items.addAll(nextElement.items)
                         element.rangeStart = nextElement.rangeStart
                         iterator.remove()
-                        nextElement = iterator.next()
+                    } else {
+                        element = nextElement
                     }
-                    element = nextElement
                 }
             }
 
@@ -183,26 +183,7 @@ class AttendanceListFragment : LazyFragment(), CoroutineScope {
                         .sortedBy { it.first }
                         .toMap()
 
-                val totalCount = month.typeCountMap.entries.sumOf {
-                    if (!it.key.isCounted || it.key.baseType == Attendance.TYPE_UNKNOWN)
-                        0
-                    else it.value
-                }
-                val presenceCount = month.typeCountMap.entries.sumOf {
-                    when (it.key.baseType) {
-                        Attendance.TYPE_PRESENT,
-                            Attendance.TYPE_PRESENT_CUSTOM,
-                            Attendance.TYPE_BELATED,
-                            Attendance.TYPE_BELATED_EXCUSED,
-                            Attendance.TYPE_RELEASED -> if (it.key.isCounted) it.value else 0
-                        else -> 0
-                    }
-                }
-
-                month.percentage = if (totalCount == 0)
-                    0f
-                else
-                    presenceCount.toFloat() / totalCount.toFloat() * 100f
+                month.count = app.attendanceManager.countAttendance(month.items)
 
                 if (!showPresenceInMonth)
                     month.items.removeAll { it.baseType == Attendance.TYPE_PRESENT }

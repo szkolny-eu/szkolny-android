@@ -89,15 +89,16 @@ class MonthViewHolder(
             b.previewContainer.addView(layout)
         }
 
-        if (item.percentage == 0f) {
+        val percentage = item.count.percentage
+        if (percentage == null) {
             b.percentage.isVisible = false
             b.percentage.text = null
             b.summaryContainer.isVisible = false
             b.summaryContainer.text = null
         }
         else {
-            b.percentage.setText(R.string.attendance_percentage_format, item.percentage)
-            b.summaryContainer.setText(R.string.attendance_period_summary_format, item.percentage)
+            b.percentage.setText(R.string.attendance_percentage_format, percentage)
+            b.summaryContainer.setText(R.string.attendance_period_summary_format, percentage)
         }
     }
 }

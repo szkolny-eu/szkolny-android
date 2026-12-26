@@ -15,6 +15,7 @@ import pl.szczodrzynski.edziennik.data.db.enums.MetadataType
 import pl.szczodrzynski.edziennik.ui.agenda.AgendaFragment
 import pl.szczodrzynski.edziennik.ui.announcements.AnnouncementsFragment
 import pl.szczodrzynski.edziennik.ui.attendance.AttendanceFragment
+import pl.szczodrzynski.edziennik.ui.attendance.editor.AttendanceEditorFragment
 import pl.szczodrzynski.edziennik.ui.behaviour.BehaviourFragment
 import pl.szczodrzynski.edziennik.ui.debug.DebugFragment
 import pl.szczodrzynski.edziennik.ui.debug.LabFragment
@@ -223,6 +224,11 @@ enum class NavTarget(
         id = 501,
         fragmentClass = GradesEditorFragment::class.java,
         nameRes = R.string.menu_grades_editor,
+    ),
+    ATTENDANCE_EDITOR(
+        id = 502,
+        fragmentClass = AttendanceEditorFragment::class.java,
+        nameRes = R.string.menu_attendance_editor,
     ),
     MESSAGE(
         id = 503,

@@ -57,6 +57,19 @@
                 tools:text="6,5%" />
 
             <com.mikepenz.iconics.view.IconicsImageView
+                android:id="@+id/editButton"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_gravity="center_vertical"
+                android:background="?selectableItemBackgroundBorderless"
+                android:contentDescription="@string/menu_attendance_editor"
+                android:scaleType="centerInside"
+                app:iiv_color="?android:textColorSecondary"
+                app:iiv_icon="cmd-playlist-edit"
+                app:iiv_size="24dp"
+                tools:src="@android:drawable/ic_menu_edit" />
+
+            <com.mikepenz.iconics.view.IconicsImageView
                 android:id="@+id/dropdownIcon"
                 android:layout_width="24dp"
                 android:layout_height="36dp"
@@ -76,5 +89,16 @@
             android:layout_height="12dp"
             android:layout_marginHorizontal="8dp"
             android:layout_marginBottom="8dp" />
+
+        <TextView
+            android:id="@+id/absenceLimit"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="8dp"
+            android:layout_marginBottom="8dp"
+            android:textSize="12sp"
+            android:visibility="gone"
+            tools:text="Możesz opuścić jeszcze: 20 (próg 50%)"
+            tools:visibility="visible" />
     </LinearLayout>
 </layout>

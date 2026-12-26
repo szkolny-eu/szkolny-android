@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/subjectName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="8dp"
+            android:layout_marginTop="8dp"
+            android:textAppearance="@style/NavView.TextView.Title"
+            android:textSize="24sp"
+            tools:text="geografia" />
+
+        <TextView
+            android:id="@+id/periodName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="8dp"
+            android:layout_marginTop="8dp"
+            android:textAppearance="@style/NavView.TextView.Subtitle"
+            tools:text="Semestr 1" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="8dp"
+                android:text="@string/attendance_editor_percentage_before" />
+
+            <TextView
+                android:id="@+id/percentageBefore"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="5dp"
+                android:layout_marginRight="5dp"
+                android:background="@drawable/bg_rounded_4dp"
+                android:paddingHorizontal="5dp"
+                android:textColor="@color/black"
+                android:textStyle="bold"
+                tools:text="66,67%" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="8dp"
+                android:text="@string/attendance_editor_percentage_after" />
+
+            <TextView
+                android:id="@+id/percentageAfter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="5dp"
+                android:layout_marginRight="5dp"
+                android:background="@drawable/bg_rounded_4dp"
+                android:paddingHorizontal="5dp"
+                android:textColor="@color/black"
+                android:textStyle="bold"
+                tools:text="50,00%" />
+        </LinearLayout>
+
+        <pl.szczodrzynski.edziennik.ui.attendance.AttendanceBar
+            android:id="@+id/attendanceBar"
+            android:layout_width="match_parent"
+            android:layout_height="20dp"
+            android:layout_marginHorizontal="8dp"
+            android:layout_marginTop="8dp" />
+
+        <TextView
+            android:id="@+id/absenceLimit"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="8dp"
+            android:layout_marginTop="8dp"
+            android:textStyle="bold"
+            tools:text="Możesz opuścić jeszcze: 20 (próg 50%)" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="8dp"
+            android:layout_marginTop="8dp"
+            android:text="@string/attendance_editor_help"
+            android:textStyle="italic" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="8dp"
+            android:layout_marginTop="8dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/attendance_editor_added_absences"
+                android:textSize="16sp" />
+
+            <com.mikepenz.iconics.view.IconicsImageView
+                android:id="@+id/absenceRemove"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?selectableItemBackgroundBorderless"
+                android:contentDescription="@string/attendance_editor_remove_absence"
+                android:scaleType="centerInside"
+                app:iiv_color="?android:textColorSecondary"
+                app:iiv_icon="cmd-minus"
+                app:iiv_size="24dp"
+                tools:src="@android:drawable/ic_menu_delete" />
+
+            <TextView
+                android:id="@+id/absenceCount"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:minWidth="32dp"
+                android:textSize="18sp"
+                tools:text="3" />
+
+            <com.mikepenz.iconics.view.IconicsImageView
+                android:id="@+id/absenceAdd"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?selectableItemBackgroundBorderless"
+                android:contentDescription="@string/attendance_editor_add_absence"
+                android:scaleType="centerInside"
+                app:iiv_color="?android:textColorSecondary"
+                app:iiv_icon="cmd-plus"
+                app:iiv_size="24dp"
+                tools:src="@android:drawable/ic_menu_add" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="8dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/attendance_editor_added_presences"
+                android:textSize="16sp" />
+
+            <com.mikepenz.iconics.view.IconicsImageView
+                android:id="@+id/presenceRemove"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?selectableItemBackgroundBorderless"
+                android:contentDescription="@string/attendance_editor_remove_presence"
+                android:scaleType="centerInside"
+                app:iiv_color="?android:textColorSecondary"
+                app:iiv_icon="cmd-minus"
+                app:iiv_size="24dp"
+                tools:src="@android:drawable/ic_menu_delete" />
+
+            <TextView
+                android:id="@+id/presenceCount"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:minWidth="32dp"
+                android:textSize="18sp"
+                tools:text="0" />
+
+            <com.mikepenz.iconics.view.IconicsImageView
+                android:id="@+id/presenceAdd"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?selectableItemBackgroundBorderless"
+                android:contentDescription="@string/attendance_editor_add_presence"
+                android:scaleType="centerInside"
+                app:iiv_color="?android:textColorSecondary"
+                app:iiv_icon="cmd-plus"
+                app:iiv_size="24dp"
+                tools:src="@android:drawable/ic_menu_add" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/restoreAttendance"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="8dp"
+            android:layout_marginTop="8dp"
+            android:minHeight="0dp"
+            android:text="@string/grades_editor_restore" />
+    </LinearLayout>
+</layout>

@@ -3,7 +3,8 @@
   ~ Copyright (c) Kuba Szczodrzyński 2020-5-4.
   -->
 
-<layout xmlns:android="http://schemas.android.com/apk/res/android">
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <ScrollView
         android:layout_width="match_parent"
@@ -52,6 +53,77 @@
                 android:layout_height="wrap_content"
                 android:minHeight="32dp"
                 android:text="@string/attendance_config_show_presence_in_month" />
+
+            <CheckBox
+                android:id="@+id/showAbsenceLimit"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="32dp"
+                android:text="@string/attendance_config_show_absence_limit" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginVertical="4dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/attendance_config_absence_threshold" />
+
+                <it.sephiroth.android.library.numberpicker.NumberPicker
+                    android:id="@+id/absenceThreshold"
+                    android:layout_width="wrap_content"
+                    android:layout_height="32dp"
+                    app:picker_min="1.0"
+                    app:picker_max="99.0"
+                    app:picker_stepSize="1.0"
+                    app:picker_disableGestures="true"
+                    app:picker_orientation="horizontal" />
+            </LinearLayout>
+
+            <TextView
+                style="@style/TextAppearance.AppCompat.Small"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginVertical="4dp"
+                android:text="@string/attendance_config_released_mode" />
+
+            <RadioGroup
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <RadioButton
+                    android:id="@+id/releasedModeDefault"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="0dp"
+                    android:text="@string/attendance_config_released_mode_default" />
+
+                <RadioButton
+                    android:id="@+id/releasedModePresent"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="0dp"
+                    android:text="@string/attendance_config_released_mode_present" />
+
+                <RadioButton
+                    android:id="@+id/releasedModeAbsent"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="0dp"
+                    android:text="@string/attendance_config_released_mode_absent" />
+
+                <RadioButton
+                    android:id="@+id/releasedModeNotCounted"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="0dp"
+                    android:text="@string/attendance_config_released_mode_not_counted" />
+            </RadioGroup>
         </LinearLayout>
     </ScrollView>
 </layout>
