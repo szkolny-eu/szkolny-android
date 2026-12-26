@@ -61,7 +61,7 @@ class GradesEditorAdapter(
             holder.gradesListWeight.text = app.getString(R.string.grades_weight_format, DecimalFormat("0.##").format(editorGrade.weight.toDouble()))
         }
 
-        holder.gradesListValue.text = mContext.getString(R.string.grades_value_format, DecimalFormat("0.00").format(editorGrade.value.toDouble()))
+        holder.gradesListValue.text = mContext.getString(R.string.grades_value_format, DecimalFormat("0.00").format(app.gradesManager.getGradeValue(editorGrade.name, editorGrade.value).toDouble()))
 
 
         holder.swipeLayout.showMode = SwipeLayout.ShowMode.LayDown

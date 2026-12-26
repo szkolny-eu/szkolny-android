@@ -18,6 +18,7 @@ import kotlinx.coroutines.Job
 import pl.szczodrzynski.edziennik.App
 import pl.szczodrzynski.edziennik.R
 import pl.szczodrzynski.edziennik.data.db.full.AttendanceFull
+import pl.szczodrzynski.edziennik.ext.onClick
 import pl.szczodrzynski.edziennik.ext.startCoroutineTimer
 import pl.szczodrzynski.edziennik.ui.attendance.models.*
 import pl.szczodrzynski.edziennik.ui.attendance.viewholder.*
@@ -29,7 +30,8 @@ class AttendanceAdapter(
         val activity: AppCompatActivity,
         val type: Int,
         val showNotes: Boolean = true,
-        var onAttendanceClick: ((item: AttendanceFull) -> Unit)? = null
+        var onAttendanceClick: ((item: AttendanceFull) -> Unit)? = null,
+        var onAttendanceEditorClick: ((subject: AttendanceSubject) -> Unit)? = null
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>(), CoroutineScope {
     companion object {
         private const val TAG = "AttendanceAdapter"
@@ -174,6 +176,12 @@ class AttendanceAdapter(
             holder is SubjectViewHolder && item is AttendanceSubject -> holder.onBind(activity, app, item, position, this)
             holder is TypeViewHolder && item is AttendanceTypeGroup -> holder.onBind(activity, app, item, position, this)
             holder is EmptyViewHolder && item is AttendanceEmpty -> holder.onBind(activity, app, item, position, this)
+        }
+
+        if (holder is SubjectViewHolder && item is AttendanceSubject) {
+            holder.b.editButton.onClick {
+                onAttendanceEditorClick?.invoke(item)
+            }
         }
 
         if (item !is AttendanceFull || onAttendanceClick != null)

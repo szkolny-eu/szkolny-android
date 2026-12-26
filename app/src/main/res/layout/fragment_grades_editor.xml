@@ -151,6 +151,15 @@
             android:text="@string/grades_editor_add_grade" />
 
         <Button
+            android:id="@+id/requiredGrade"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="8dp"
+            android:layout_marginTop="8dp"
+            android:minHeight="0dp"
+            android:text="@string/grades_editor_required_grade" />
+
+        <Button
             android:id="@+id/restoreGrades"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

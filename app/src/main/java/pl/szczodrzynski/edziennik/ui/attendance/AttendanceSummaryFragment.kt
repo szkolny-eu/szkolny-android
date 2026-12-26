@@ -24,12 +24,14 @@ import pl.szczodrzynski.edziennik.*
 import pl.szczodrzynski.edziennik.data.db.entity.Attendance
 import pl.szczodrzynski.edziennik.data.db.full.AttendanceFull
 import pl.szczodrzynski.edziennik.databinding.AttendanceSummaryFragmentBinding
+import pl.szczodrzynski.edziennik.ext.Bundle
 import pl.szczodrzynski.edziennik.ext.dp
 import pl.szczodrzynski.edziennik.ext.isNotNullNorEmpty
 import pl.szczodrzynski.edziennik.ext.setText
 import pl.szczodrzynski.edziennik.ext.startCoroutineTimer
 import pl.szczodrzynski.edziennik.ui.attendance.AttendanceFragment.Companion.VIEW_SUMMARY
 import pl.szczodrzynski.edziennik.ui.attendance.models.AttendanceSubject
+import pl.szczodrzynski.edziennik.ui.base.enums.NavTarget
 import pl.szczodrzynski.edziennik.ui.base.lazypager.LazyFragment
 import pl.szczodrzynski.edziennik.ui.grades.models.GradesSubject
 import pl.szczodrzynski.edziennik.utils.models.Date
@@ -115,6 +117,13 @@ class AttendanceSummaryFragment : LazyFragment(), CoroutineScope {
             AttendanceDetailsDialog(activity, it).show()
         }
 
+        adapter.onAttendanceEditorClick = { subject ->
+            activity.navigate(navTarget = NavTarget.ATTENDANCE_EDITOR, args = Bundle(
+                    "subjectId" to subject.subjectId,
+                    "semester" to periodSelection
+            ))
+        }
+
         b.toggleGroup.check(when (periodSelection) {
             0 -> R.id.allYear
             1 -> R.id.semester1
@@ -187,8 +196,6 @@ class AttendanceSummaryFragment : LazyFragment(), CoroutineScope {
                 ) }
                 .sortedBy { it.subjectName.lowercase() }
 
-        var totalCountSum = 0
-        var presenceCountSum = 0
 
         items.forEach { subject ->
             subject.typeCountMap = subject.items
@@ -197,28 +204,7 @@ class AttendanceSummaryFragment : LazyFragment(), CoroutineScope {
                     .sortedBy { it.first }
                     .toMap()
 
-            val totalCount = subject.typeCountMap.entries.sumOf {
-                if (!it.key.isCounted || it.key.baseType == Attendance.TYPE_UNKNOWN)
-                    0
-                else it.value
-            }
-            val presenceCount = subject.typeCountMap.entries.sumOf {
-                when (it.key.baseType) {
-                    Attendance.TYPE_PRESENT,
-                    Attendance.TYPE_PRESENT_CUSTOM,
-                    Attendance.TYPE_BELATED,
-                    Attendance.TYPE_BELATED_EXCUSED,
-                    Attendance.TYPE_RELEASED -> if (it.key.isCounted) it.value else 0
-                    else -> 0
-                }
-            }
-            totalCountSum += totalCount
-            presenceCountSum += presenceCount
-
-            subject.percentage = if (totalCount == 0)
-                0f
-            else
-                presenceCount.toFloat() / totalCount.toFloat() * 100f
+            subject.count = manager.countAttendance(subject.items)
 
             if (!false /* showPresenceInSubject */)
                 subject.items.removeAll { it.baseType == Attendance.TYPE_PRESENT }
@@ -230,10 +216,7 @@ class AttendanceSummaryFragment : LazyFragment(), CoroutineScope {
                 .sortedBy { it.first }
                 .toMap()
 
-        val percentage = if (totalCountSum == 0)
-            0f
-        else
-            presenceCountSum.toFloat() / totalCountSum.toFloat() * 100f
+        val percentage = manager.countAttendance(attendance).percentage
 
         launch {
             b.attendanceBar.setAttendanceData(typeCountMap.map { manager.getAttendanceColor(it.key) to it.value })
@@ -268,7 +251,7 @@ class AttendanceSummaryFragment : LazyFragment(), CoroutineScope {
                 b.previewContainer.addView(layout)
             }
 
-            if (percentage == 0f) {
+            if (percentage == null) {
                 b.percentage.isInvisible = true
                 b.percentageCircle.isInvisible = true
             }

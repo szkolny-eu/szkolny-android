@@ -61,14 +61,33 @@
     <string name="attendance_absent_excused" translatable="false">u</string>
     <string name="attendance_belated" translatable="false">sp</string>
     <string name="attendance_belated_excused" translatable="false">su</string>
+    <string name="attendance_config_absence_threshold">Wymagana frekwencja (%)</string>
     <string name="attendance_config_group_consecutive_days">Grupuj kolejne dni na liście</string>
+    <string name="attendance_config_released_mode">Sposób liczenia zwolnień</string>
+    <string name="attendance_config_released_mode_absent">Jako nieobecność</string>
+    <string name="attendance_config_released_mode_default">Wg e-dziennika</string>
+    <string name="attendance_config_released_mode_not_counted">Nie licz do frekwencji</string>
+    <string name="attendance_config_released_mode_present">Jako obecność</string>
+    <string name="attendance_config_show_absence_limit">Wyświetlaj limit nieobecności</string>
     <string name="attendance_config_show_presence_in_month">Wyświetlaj obecność w widoku miesięcy</string>
     <string name="attendance_config_title">Konfiguracja frekwencji</string>
     <string name="attendance_config_use_symbols">Używaj symboli i kolorów wg dziennika</string>
     <string name="attendance_config_use_symbols_hint">Widoczne po rozwinięciu listy</string>
+    <string name="attendance_editor_add_absence">Dodaj nieobecność</string>
+    <string name="attendance_editor_add_presence">Dodaj obecność</string>
+    <string name="attendance_editor_added_absences">Dodane nieobecności</string>
+    <string name="attendance_editor_added_presences">Dodane obecności</string>
+    <string name="attendance_editor_all_year">Cały rok</string>
+    <string name="attendance_editor_help">Dodaj nieobecności lub obecności, aby sprawdzić, jak zmieni się Twoja frekwencja.</string>
+    <string name="attendance_editor_percentage_after">Frekwencja po zmianie:</string>
+    <string name="attendance_editor_percentage_before">Twoja frekwencja:</string>
+    <string name="attendance_editor_remove_absence">Usuń nieobecność</string>
+    <string name="attendance_editor_remove_presence">Usuń obecność</string>
     <string name="attendance_empty_text">Nie ma tutaj żadnych nieobecności.</string>
     <string name="attendance_free_day" translatable="false">w</string>
     <string name="attendance_lesson_number_format">lekcja %d</string>
+    <string name="attendance_limit_absences_format">Możesz opuścić jeszcze: %1$d (próg %2$d%%)</string>
+    <string name="attendance_limit_presences_format">Brakujące obecności: %1$d (próg %2$d%%)</string>
     <string name="attendance_percentage_format">%.2f%%</string>
     <string name="attendance_period_summary_format">Obecność w tym okresie: %.2f%%</string>
     <string name="attendance_present" translatable="false">ob</string>
@@ -458,6 +477,11 @@
     <string name="grades_editor_change_weight">Zmień wagę</string>
     <string name="grades_editor_modify_help">Przesuń ocenę w lewo, aby ją zmienić lub usunąć. Kliknij przycisk poniżej, aby dodać nową ocenę.</string>
     <string name="grades_editor_new_grade">Nowa ocena</string>
+    <string name="grades_editor_invalid_number">Podaj prawidłową liczbę</string>
+    <string name="grades_editor_required_grade">Jakiej oceny potrzebuję?</string>
+    <string name="grades_editor_required_grade_average">Podaj średnią na semestr, którą chcesz osiągnąć</string>
+    <string name="grades_editor_required_grade_format">Aby mieć średnią %1$s, potrzebujesz co najmniej oceny %2$s (waga %3$s).</string>
+    <string name="grades_editor_required_grade_impossible_format">Jedna ocena o wadze %2$s nie wystarczy, aby mieć średnią %1$s.</string>
     <string name="grades_editor_restore">Przywróć wszystkie</string>
     <string name="grades_editor_semester_average_after">Średnia po zmianie ocen:</string>
     <string name="grades_editor_semester_average_before">Twoja średnia na semestr:</string>
@@ -685,6 +709,7 @@
     <string name="menu_announcements">Tablica ogłoszeń</string>
     <string name="menu_attendance">Frekwencja</string>
     <string name="menu_attendance_config">Ustawienia frekwencji</string>
+    <string name="menu_attendance_editor">Symulator frekwencji</string>
     <string name="menu_debug">Debugowanie</string>
     <string name="menu_feedback">Pomoc i opinie</string>
     <string name="menu_generate_block_timetable">Zapisz plan lekcji jako obraz</string>
