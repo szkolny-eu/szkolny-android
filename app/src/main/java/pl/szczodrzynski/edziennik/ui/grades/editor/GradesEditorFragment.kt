@@ -7,7 +7,10 @@ import android.text.InputType
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.widget.PopupMenu
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Observer
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -16,19 +19,19 @@ import pl.szczodrzynski.edziennik.App
 import pl.szczodrzynski.edziennik.MainActivity
 import pl.szczodrzynski.edziennik.R
 import pl.szczodrzynski.edziennik.data.db.entity.Grade
+import pl.szczodrzynski.edziennik.data.db.full.GradeFull
 import pl.szczodrzynski.edziennik.databinding.FragmentGradesEditorBinding
-import pl.szczodrzynski.edziennik.ext.getFloat
 import pl.szczodrzynski.edziennik.ext.getInt
 import pl.szczodrzynski.edziennik.ext.getLong
 import pl.szczodrzynski.edziennik.ext.input
+import pl.szczodrzynski.edziennik.ext.observeOnce
+import pl.szczodrzynski.edziennik.ext.setMessage
+import pl.szczodrzynski.edziennik.ui.grades.models.GradesAverages
+import pl.szczodrzynski.edziennik.ui.grades.models.GradesSemester
 import pl.szczodrzynski.edziennik.utils.Colors
-import pl.szczodrzynski.edziennik.utils.managers.GradesManager.Companion.YEAR_1_AVG_2_AVG
-import pl.szczodrzynski.edziennik.utils.managers.GradesManager.Companion.YEAR_1_AVG_2_SEM
-import pl.szczodrzynski.edziennik.utils.managers.GradesManager.Companion.YEAR_1_SEM_2_AVG
-import pl.szczodrzynski.edziennik.utils.managers.GradesManager.Companion.YEAR_ALL_GRADES
+import pl.szczodrzynski.edziennik.utils.managers.GradesManager.Companion.EDITOR_GRADE_NAMES
 import java.text.DecimalFormat
 import java.util.*
-import kotlin.math.floor
 
 class GradesEditorFragment : Fragment() {
 
@@ -39,26 +42,20 @@ class GradesEditorFragment : Fragment() {
     private val navController: NavController by lazy { Navigation.findNavController(b.root) }
 */
 
-    private val config by lazy { app.profile.config.grades }
+    private val manager
+        get() = app.gradesManager
 
     private var subjectId: Long = -1
     private var semester: Int = 1
 
+    /** All grades of the subject (from both semesters), as saved in the database. */
+    private var subjectGrades = listOf<GradeFull>()
+    /** Grades of the current semester, that can be modified by the user. */
     private val editorGrades = ArrayList<EditorGrade>()
     private lateinit var addingGrade: EditorGrade
 
-    private var gradeSumSemester = 0f
-    private var gradeCountSemester = 0f
-    private var averageSemester = 0f
-
-    private var gradeSumOtherSemester = 0f
-    private var gradeCountOtherSemester = 0f
-    private var averageOtherSemester = 0f
-
-    private var finalOtherSemester = 0.0f
-
-    private var averageMode = YEAR_ALL_GRADES // this means the container should be gone
-    private var yearAverageBefore = 0.0f
+    private var averagesSemester = GradesAverages()
+    private var averagesYear = GradesAverages()
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
         activity = (getActivity() as MainActivity?) ?: return null
@@ -78,55 +75,20 @@ class GradesEditorFragment : Fragment() {
         semester = arguments.getInt("semester", 1)
 
         if (subjectId == -1L) {
-            MaterialAlertDialogBuilder(activity)
-                .setTitle(R.string.error_occured)
-                .setMessage(R.string.error_no_subject_id)
-                .setPositiveButton(R.string.ok) { _, _ -> activity.navigateUp() }
-                .show()
+            showSubjectError()
             return
         }
-
-        averageMode = arguments.getInt("averageMode", YEAR_ALL_GRADES)
-        yearAverageBefore = arguments.getFloat("yearAverageBefore", -1f)
-
-        gradeSumOtherSemester = arguments.getFloat("gradeSumOtherSemester", -1f)
-        gradeCountOtherSemester = arguments.getFloat("gradeCountOtherSemester", -1f)
-        averageOtherSemester = arguments.getFloat("averageOtherSemester", -1f)
-        finalOtherSemester = arguments.getFloat("finalOtherSemester", -1f)
 
         b.listView.setHasFixedSize(false)
         b.listView.isNestedScrollingEnabled = false
         b.listView.layoutManager = LinearLayoutManager(context)
-        b.listView.adapter = GradesEditorAdapter(context!!, editorGrades, object : GradesEditorAdapter.OnGradeActionListener {
+        b.listView.adapter = GradesEditorAdapter(activity, editorGrades, object : GradesEditorAdapter.OnGradeActionListener {
             override fun onClickRemove(gradeId: Long) {
-                gradeSumSemester = 0f
-                gradeCountSemester = 0f
-                averageSemester = 0f
-                var pos = 0
-                var removePos = 0
-                for (editorGrade in editorGrades) {
-                    if (editorGrade.id == gradeId) {
-                        removePos = pos
-                        pos++
-                        continue
-                    }
-                    var weight = editorGrade.weight
-                    if (config.dontCountEnabled && config.dontCountGrades.contains(editorGrade.name.lowercase().trim())) {
-                        weight = 0f
-                    }
-                    val value = editorGrade.value * weight
-                    gradeSumSemester += value
-                    gradeCountSemester += weight//(value > 0 ? weight : 0);
-                    pos++
-                }
+                val removePos = editorGrades.indexOfFirst { it.id == gradeId }
+                if (removePos == -1)
+                    return
                 editorGrades.removeAt(removePos)
-                averageSemester = gradeSumSemester / gradeCountSemester
-                refreshYearAverageAfter()
-                b.averageAfter.text = String.format(Locale.getDefault(), "%.02f", averageSemester)
-                var gradeInt = floor(averageSemester.toDouble()).toInt()
-                if (averageSemester % 1 >= 0.75)
-                    gradeInt++
-                b.averageAfter.background.colorFilter = PorterDuffColorFilter(Colors.gradeNameToColor(gradeInt.toString()), PorterDuff.Mode.MULTIPLY)
+                refreshAveragesAfter()
                 b.listView.adapter!!.notifyItemRemoved(removePos)
             }
 
@@ -150,113 +112,137 @@ class GradesEditorFragment : Fragment() {
             }
         }
 
-        refreshViews()
+        b.requiredGrade.setOnClickListener { v -> requiredGradeHandler(v) }
+
+        // load the grades only once, not to lose the user's changes after a sync
+        app.db.subjectDao().getById(App.profileId, subjectId).observeOnce(viewLifecycleOwner, Observer { subject ->
+            if (subject == null || subject.id == -1L) {
+                showSubjectError()
+                return@Observer
+            }
+
+            b.subjectName.text = subject.longName
+            b.semesterName.text = getString(R.string.grades_semester_header_format, semester)
+
+            app.db.gradeDao().getAllBySubject(App.profileId, subject.id).observeOnce(viewLifecycleOwner, Observer { grades ->
+                subjectGrades = grades
+                refreshViews()
+            })
+        })
     }
 
-    private fun refreshYearAverageAfter() {
-        val yearAverage = when (averageMode) {
-            YEAR_ALL_GRADES -> (gradeSumOtherSemester + gradeSumSemester) / (gradeCountOtherSemester + gradeCountSemester)
-            YEAR_1_AVG_2_AVG -> (averageOtherSemester + averageSemester) / 2
-            YEAR_1_SEM_2_AVG, // the final grade is always the 'other'
-            YEAR_1_AVG_2_SEM -> (finalOtherSemester + averageSemester) / 2
-            else -> (gradeSumOtherSemester + gradeSumSemester) / (gradeCountOtherSemester + gradeCountSemester)
+    private fun showSubjectError() {
+        MaterialAlertDialogBuilder(activity)
+            .setTitle(R.string.error_occured)
+            .setMessage(R.string.error_no_subject_id)
+            .setPositiveButton(R.string.ok) { _, _ -> activity.navigateUp() }
+            .show()
+    }
+
+    /**
+     * Calculate the semester and yearly averages, using
+     * the same methods as the grades list does.
+     *
+     * The current semester's grades are taken from [editorGrades].
+     */
+    private fun calculateAverages() {
+        val currentSemester = GradesSemester(subjectId, semester)
+        val semesters = mutableListOf(currentSemester)
+        averagesSemester = currentSemester.averages
+        averagesYear = GradesAverages()
+
+        for (grade in subjectGrades) {
+            val gradeSemester = semesters.firstOrNull { it.number == grade.semester }
+                ?: GradesSemester(subjectId, grade.semester).also { semesters += it }
+
+            when (grade.type) {
+                Grade.TYPE_SEMESTER1_FINAL,
+                Grade.TYPE_SEMESTER2_FINAL -> gradeSemester.finalGrade = grade
+                Grade.TYPE_NORMAL -> {
+                    if (gradeSemester == currentSemester || grade.weight < 0)
+                        continue
+                    manager.countNormalGrade(grade.name, grade.value, grade.weight, gradeSemester.averages)
+                    manager.countNormalGrade(grade.name, grade.value, grade.weight, averagesYear)
+                }
+            }
+        }
+        for (grade in editorGrades) {
+            manager.countNormalGrade(grade.name, grade.value, grade.weight, averagesSemester)
+            manager.countNormalGrade(grade.name, grade.value, grade.weight, averagesYear)
         }
 
-        var gradeInt = floor(yearAverage.toDouble()).toInt()
-        if (yearAverage % 1 >= 0.75)
-            gradeInt++
+        semesters.forEach { manager.calculateAverages(it.averages) }
+        manager.calculateAverages(averagesYear, semesters)
+    }
 
-        b.yearAverageAfter.text = String.format(Locale.getDefault(), "%.02f", yearAverage)
-        b.yearAverageAfter.background.colorFilter = PorterDuffColorFilter(Colors.gradeNameToColor(gradeInt.toString()), PorterDuff.Mode.MULTIPLY)
+    private fun setAverage(view: TextView, average: Float?) {
+        view.text = average?.let { String.format(Locale.getDefault(), "%.02f", it) }
+            ?: getString(R.string.grades_average_no)
+        val gradeName = average?.let { manager.getRoundedGrade(it).toString() } ?: ""
+        view.background.colorFilter = PorterDuffColorFilter(Colors.gradeNameToColor(gradeName), PorterDuff.Mode.MULTIPLY)
+    }
+
+    private fun refreshAveragesAfter() {
+        calculateAverages()
+        setAverage(b.averageAfter, averagesSemester.normalAvg)
+        setAverage(b.yearAverageAfter, averagesYear.normalAvg)
     }
 
     private fun refreshDataset() {
-        gradeSumSemester = 0f
-        gradeCountSemester = 0f
-        averageSemester = 0f
-        for (editorGrade in editorGrades) {
-            var weight = editorGrade.weight
-            if (config.dontCountEnabled && config.dontCountGrades.contains(editorGrade.name.lowercase().trim())) {
-                weight = 0f
-            }
-            val value = editorGrade.value * weight
-            gradeSumSemester += value
-            gradeCountSemester += weight
-        }
-        averageSemester = gradeSumSemester / gradeCountSemester
-        refreshYearAverageAfter()
-        b.averageAfter.text = String.format(Locale.getDefault(), "%.02f", averageSemester)
-        var gradeInt = floor(averageSemester.toDouble()).toInt()
-        if (averageSemester % 1 >= 0.75)
-            gradeInt++
-        b.averageAfter.background.colorFilter = PorterDuffColorFilter(Colors.gradeNameToColor(gradeInt.toString()), PorterDuff.Mode.MULTIPLY)
+        refreshAveragesAfter()
         b.listView.adapter!!.notifyDataSetChanged()
     }
 
     private fun refreshViews() {
         editorGrades.clear()
+        for (grade in subjectGrades) {
+            // do not show *normal* grades with negative weight - these are historical grades - Iuczniowie
+            if (grade.type != Grade.TYPE_NORMAL || grade.semester != semester || grade.weight < 0)
+                continue
+            editorGrades.add(EditorGrade(grade.id, grade.name, grade.value, grade.description + " - " + grade.category, grade.weight))
+        }
 
-        app.db.subjectDao().getById(App.profileId, subjectId).observe(this, Observer { subject ->
-            if (subject == null || subject.id == -1L) {
-                MaterialAlertDialogBuilder(activity)
-                    .setTitle(R.string.error_occured)
-                    .setMessage(R.string.error_no_subject_id)
-                    .setPositiveButton(R.string.ok) { _, _ -> activity.navigateUp() }
-                    .show()
-                return@Observer
-            }
+        refreshDataset()
+        setAverage(b.averageBefore, averagesSemester.normalAvg)
+        setAverage(b.yearAverageBefore, averagesYear.normalAvg)
+        b.yearAverageContainer.isVisible = true
+    }
 
-            gradeSumSemester = 0f
-            gradeCountSemester = 0f
-            averageSemester = 0f
-
-            app.db.gradeDao().getAllBySubject(App.profileId, subject.id).observe(this, Observer { grades ->
-                for (grade in grades) {
-                    if (grade.type == Grade.TYPE_NORMAL) {
-                        if (grade.weight < 0) {
-                            // do not show *normal* grades with negative weight - these are historical grades - Iuczniowie
-                            continue
-                        }
-                        var weight = grade.weight
-                        if (config.dontCountEnabled && config.dontCountGrades.contains(grade.name.lowercase().trim())) {
-                            weight = 0f
-                        }
-                        val value = grade.value * weight
-                        if (grade.semester == semester) {
-                            gradeSumSemester += value
-                            gradeCountSemester += weight//(value > 0 ? weight : 0);
-                            editorGrades.add(EditorGrade(grade.id, grade.name, grade.value, grade.description + " - " + grade.category, grade.weight))
+    private fun requiredGradeHandler(v: View) {
+        MaterialAlertDialogBuilder(activity)
+            .setTitle(R.string.grades_editor_required_grade)
+            .input(
+                message = getString(R.string.grades_editor_required_grade_average),
+                type = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL,
+                positiveButton = R.string.ok,
+                positiveListener = { _, input ->
+                    val average = parseNumber(input)
+                    if (average == null || average == 0f) {
+                        Toast.makeText(activity, R.string.grades_editor_invalid_number, Toast.LENGTH_SHORT).show()
+                    } else {
+                        val grade = EditorGrade(-1, "", 0f, "", 0f)
+                        modifyGradeWeight(v, grade) {
+                            showRequiredGrade(average, grade.weight)
                         }
                     }
+                    true
                 }
+            )
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
 
-                averageSemester = gradeSumSemester / gradeCountSemester
-
-                if (averageMode == -1) {
-                    b.yearAverageContainer.visibility = View.GONE
-                } else {
-                    b.yearAverageContainer.visibility = View.VISIBLE
-                    var gradeInt = floor(yearAverageBefore.toDouble()).toInt()
-                    if (yearAverageBefore % 1 >= 0.75)
-                        gradeInt++
-                    b.yearAverageBefore.text = String.format(Locale.getDefault(), "%.02f", yearAverageBefore)
-                    b.yearAverageBefore.background.colorFilter = PorterDuffColorFilter(Colors.gradeNameToColor(gradeInt.toString()), PorterDuff.Mode.MULTIPLY)
-
-                    refreshYearAverageAfter()
-                }
-
-                b.subjectName.text = subject.longName
-                b.semesterName.text = getString(R.string.grades_semester_header_format, semester)
-                var gradeInt = floor(averageSemester.toDouble()).toInt()
-                if (averageSemester % 1 >= 0.75)
-                    gradeInt++
-                b.averageBefore.text = String.format(Locale.getDefault(), "%.02f", averageSemester)
-                b.averageBefore.background.colorFilter = PorterDuffColorFilter(Colors.gradeNameToColor(gradeInt.toString()), PorterDuff.Mode.MULTIPLY)
-                b.averageAfter.text = String.format(Locale.getDefault(), "%.02f", averageSemester)
-                b.averageAfter.background.colorFilter = PorterDuffColorFilter(Colors.gradeNameToColor(gradeInt.toString()), PorterDuff.Mode.MULTIPLY)
-                b.listView.adapter!!.notifyDataSetChanged()
-            })
-        })
+    private fun showRequiredGrade(average: Float, weight: Float) {
+        val format = DecimalFormat("#.##")
+        val gradeName = manager.getRequiredGrade(averagesSemester, weight, average)
+        val dialog = MaterialAlertDialogBuilder(activity)
+            .setTitle(R.string.grades_editor_required_grade)
+            .setPositiveButton(R.string.ok, null)
+        if (gradeName != null)
+            dialog.setMessage(R.string.grades_editor_required_grade_format, format.format(average), gradeName, format.format(weight))
+        else
+            dialog.setMessage(R.string.grades_editor_required_grade_impossible_format, format.format(average), format.format(weight))
+        dialog.show()
     }
 
     data class EditorGrade(
@@ -268,6 +254,13 @@ class GradesEditorFragment : Fragment() {
     )
 
     companion object {
+        /**
+         * Parse a non-negative number entered by the user,
+         * with either a comma or a dot as the decimal separator.
+         */
+        private fun parseNumber(input: String): Float? =
+            input.trim().replace(',', '.').toFloatOrNull()?.takeIf { it >= 0f && it < Float.MAX_VALUE }
+
         fun modifyGradeChooser(v: View, editorGrade: EditorGrade, callback: () -> Unit) {
             val popup = PopupMenu(v.context, v)
             popup.menu.add(0, 0, 0, R.string.grades_editor_change_grade)
@@ -293,30 +286,15 @@ class GradesEditorFragment : Fragment() {
         }
 
         fun modifyGradeName(v: View, editorGrade: EditorGrade, callback: () -> Unit) {
+            val manager = (v.context.applicationContext as App).gradesManager
             val popup = PopupMenu(v.context, v)
-            popup.menu.add(0, 75, 0, "1-")
-            popup.menu.add(0, 100, 1, "1")
-            popup.menu.add(0, 150, 2, "1+")
-            popup.menu.add(0, 175, 3, "2-")
-            popup.menu.add(0, 200, 4, "2")
-            popup.menu.add(0, 250, 5, "2+")
-            popup.menu.add(0, 275, 6, "3-")
-            popup.menu.add(0, 300, 7, "3")
-            popup.menu.add(0, 350, 8, "3+")
-            popup.menu.add(0, 375, 9, "4-")
-            popup.menu.add(0, 400, 10, "4")
-            popup.menu.add(0, 450, 11, "4+")
-            popup.menu.add(0, 475, 12, "5-")
-            popup.menu.add(0, 500, 13, "5")
-            popup.menu.add(0, 550, 14, "5+")
-            popup.menu.add(0, 575, 15, "6-")
-            popup.menu.add(0, 600, 16, "6")
-            popup.menu.add(0, 650, 17, "6+")
-            popup.menu.add(0, 0, 18, "0")
+            (EDITOR_GRADE_NAMES + "0").forEachIndexed { index, name ->
+                popup.menu.add(0, index, index, name)
+            }
 
             popup.setOnMenuItemClickListener { item ->
                 editorGrade.name = item.title.toString()
-                editorGrade.value = item.itemId.toFloat() / 100
+                editorGrade.value = manager.getGradeValue(editorGrade.name)
                 callback()
                 true
             }
@@ -337,14 +315,15 @@ class GradesEditorFragment : Fragment() {
                         .setTitle(R.string.grades_editor_add_grade_title)
                         .input(
                             message = v.context.getString(R.string.grades_editor_add_grade_weight),
-                            type = InputType.TYPE_NUMBER_FLAG_SIGNED,
+                            type = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL,
                             positiveButton = R.string.ok,
                             positiveListener = { _, input ->
-                                try {
-                                    editorGrade.weight = input.toFloat()
+                                val weight = parseNumber(input)
+                                if (weight == null) {
+                                    Toast.makeText(v.context, R.string.grades_editor_invalid_number, Toast.LENGTH_SHORT).show()
+                                } else {
+                                    editorGrade.weight = weight
                                     callback()
-                                } catch (e: Exception) {
-                                    e.printStackTrace()
                                 }
                                 true
                             }

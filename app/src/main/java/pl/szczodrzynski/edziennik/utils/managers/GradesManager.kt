@@ -19,6 +19,7 @@ import pl.szczodrzynski.edziennik.data.db.entity.Grade.Companion.TYPE_YEAR_FINAL
 import pl.szczodrzynski.edziennik.data.db.enums.SchoolType
 import pl.szczodrzynski.edziennik.data.db.full.GradeFull
 import pl.szczodrzynski.edziennik.ext.asColoredSpannable
+import pl.szczodrzynski.edziennik.ext.averageOrNull
 import pl.szczodrzynski.edziennik.ext.get
 import pl.szczodrzynski.edziennik.ext.ifNotNull
 import pl.szczodrzynski.edziennik.ext.notEmptyOrNull
@@ -46,6 +47,18 @@ class GradesManager(val app: App) : CoroutineScope {
         const val COLOR_MODE_WEIGHTED = 1
         const val UNIVERSITY_AVERAGE_MODE_SIMPLE = 0
         const val UNIVERSITY_AVERAGE_MODE_ECTS = 1
+
+        /**
+         * Grade names that may be chosen in the grades editor.
+         */
+        val EDITOR_GRADE_NAMES = listOf(
+            "1-", "1", "1+",
+            "2-", "2", "2+",
+            "3-", "3", "3+",
+            "4-", "4", "4+",
+            "5-", "5", "5+",
+            "6-", "6", "6+",
+        )
     }
 
     private val job = Job()
@@ -110,32 +123,46 @@ class GradesManager(val app: App) : CoroutineScope {
      * or calculated including the [plusValue] and
      * [minusValue].
      */
-    fun getGradeValue(grade: Grade): Float {
-        if (plusValue == null && minusValue == null)
-            return grade.value
+    fun getGradeValue(grade: Grade) = getGradeValue(grade.name, grade.value)
 
-        gradeRegex.find(grade.name)?.let { it ->
-            var value = it[2].toFloatOrNull() ?: return grade.value
+    /**
+     * Get a value of a grade with the specified [name],
+     * either the [defaultValue] or calculated including
+     * the [plusValue] and [minusValue].
+     */
+    fun getGradeValue(name: String, defaultValue: Float): Float {
+        if (plusValue == null && minusValue == null)
+            return defaultValue
+
+        gradeRegex.find(name)?.let { it ->
+            var value = it[2].toFloatOrNull() ?: return defaultValue
             when (it[1].notEmptyOrNull() ?: it[3]) {
-                "+" -> value += plusValue ?: return grade.value
-                "-" -> value -= minusValue ?: return grade.value
-                else -> return grade.value
+                "+" -> value += plusValue ?: return defaultValue
+                "-" -> value -= minusValue ?: return defaultValue
+                else -> return defaultValue
             }
             return value
         }
-        return grade.value
+        return defaultValue
     }
+
+    /**
+     * Get a value of the proposed/final [grade], or null
+     * if it shouldn't be counted to the average, because
+     * it has no numeric value (i.e. "nł", "uł", "zw").
+     */
+    fun getFinalGradeValue(grade: Grade?): Float? = grade?.value?.takeIf { it > 0f }
 
     /**
      * Returns a weight if the grade should be counted
      * to the average, 0f otherwise.
      */
-    fun getGradeWeight(dontCountEnabled: Boolean, dontCountGrades: List<String>, grade: Grade): Float {
+    fun getGradeWeight(name: String, weight: Float): Float {
         if (!dontCountEnabled)
-            return grade.weight
-        if (grade.name.lowercase().trim() in dontCountGrades)
+            return weight
+        if (name.lowercase().trim() in dontCountGrades)
             return 0f
-        return grade.weight
+        return weight
     }
 
     fun getGradeColor(grade: Grade): Int {
@@ -275,6 +302,47 @@ class GradesManager(val app: App) : CoroutineScope {
         }
     }
 
+    /**
+     * Count a normal grade to the [averages], including
+     * the user's configuration (plus/minus value, excluded grades).
+     */
+    fun countNormalGrade(name: String, value: Float, weight: Float, averages: GradesAverages) {
+        val gradeValue = getGradeValue(name, value)
+        val gradeWeight = getGradeWeight(name, weight)
+        if (value > 0f) {
+            // count to the arithmetic average
+            // only if value more than 0
+            // to exclude "+", "-", "np" etc.
+            averages.normalSum += gradeValue
+            averages.normalCount++
+        }
+        averages.normalWeightedSum += gradeValue * gradeWeight
+        averages.normalWeightedCount += gradeWeight
+    }
+
+    /**
+     * Find the lowest grade which, when added with the specified
+     * [weight], makes the average at least equal to [targetAverage].
+     *
+     * @return the grade name or null if a single grade is not enough
+     */
+    fun getRequiredGrade(averages: GradesAverages, weight: Float, targetAverage: Float): String? {
+        return EDITOR_GRADE_NAMES
+            .sortedBy { getGradeValue(it, getGradeValue(it)) }
+            .firstOrNull { name ->
+                val newAverages = GradesAverages().also {
+                    it.normalSum = averages.normalSum
+                    it.normalCount = averages.normalCount
+                    it.normalWeightedSum = averages.normalWeightedSum
+                    it.normalWeightedCount = averages.normalWeightedCount
+                }
+                countNormalGrade(name, getGradeValue(name), weight, newAverages)
+                calculateAverages(newAverages)
+                // allow for a floating point error
+                (newAverages.normalAvg ?: 0f) + 0.0001f >= targetAverage
+            }
+    }
+
     fun calculateAverages(averages: GradesAverages, semesters: List<GradesSemester>? = null) {
         if (averages.pointAvgMax != 0f)
             averages.pointAvgPercent = averages.pointAvgSum / averages.pointAvgMax * 100f
@@ -302,25 +370,27 @@ class GradesManager(val app: App) : CoroutineScope {
         val yearAverageMode = yearAverageMode
         averages.normalAvg = when (yearAverageMode) {
             YEAR_1_AVG_2_AVG -> {
-                semesters.mapNotNull { it.averages.normalAvg }.average().toFloat()
+                semesters.mapNotNull { it.averages.normalAvg }.averageOrNull()?.toFloat()
             }
             else -> {
                 if (semesters.size >= 2) {
                     val sem1 = semesters.firstOrNull { it.number == 1 }
                     val sem2 = semesters.firstOrNull { it.number == 2 }
+                    val sem1Final = getFinalGradeValue(sem1?.finalGrade)
+                    val sem2Final = getFinalGradeValue(sem2?.finalGrade)
                     when (yearAverageMode) {
                         YEAR_1_SEM_2_AVG -> {
-                            ifNotNull(sem1?.finalGrade?.value, sem2?.averages?.normalAvg) { s1, s2 ->
+                            ifNotNull(sem1Final, sem2?.averages?.normalAvg) { s1, s2 ->
                                 (s1 + s2) / 2f
                             }
                         }
                         YEAR_1_AVG_2_SEM -> {
-                            ifNotNull(sem1?.averages?.normalAvg, sem2?.finalGrade?.value) { s1, s2 ->
+                            ifNotNull(sem1?.averages?.normalAvg, sem2Final) { s1, s2 ->
                                 (s1 + s2) / 2f
                             }
                         }
                         YEAR_1_SEM_2_SEM -> {
-                            ifNotNull(sem1?.finalGrade?.value, sem2?.finalGrade?.value) { s1, s2 ->
+                            ifNotNull(sem1Final, sem2Final) { s1, s2 ->
                                 (s1 + s2) / 2f
                             }
                         }

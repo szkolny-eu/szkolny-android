@@ -458,6 +458,11 @@
     <string name="grades_editor_change_weight">Zmień wagę</string>
     <string name="grades_editor_modify_help">Przesuń ocenę w lewo, aby ją zmienić lub usunąć. Kliknij przycisk poniżej, aby dodać nową ocenę.</string>
     <string name="grades_editor_new_grade">Nowa ocena</string>
+    <string name="grades_editor_invalid_number">Podaj prawidłową liczbę</string>
+    <string name="grades_editor_required_grade">Jakiej oceny potrzebuję?</string>
+    <string name="grades_editor_required_grade_average">Podaj średnią na semestr, którą chcesz osiągnąć</string>
+    <string name="grades_editor_required_grade_format">Aby mieć średnią %1$s, potrzebujesz co najmniej oceny %2$s (waga %3$s).</string>
+    <string name="grades_editor_required_grade_impossible_format">Jedna ocena o wadze %2$s nie wystarczy, aby mieć średnią %1$s.</string>
     <string name="grades_editor_restore">Przywróć wszystkie</string>
     <string name="grades_editor_semester_average_after">Średnia po zmianie ocen:</string>
     <string name="grades_editor_semester_average_before">Twoja średnia na semestr:</string>

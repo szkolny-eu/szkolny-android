@@ -54,10 +54,7 @@ class GradesListFragment : Fragment(), CoroutineScope {
     // local/private variables go here
     private val manager
         get() = app.gradesManager
-    private val dontCountEnabled
-        get() = manager.dontCountEnabled
-    private val dontCountGrades
-        get() = manager.dontCountGrades
+
     private var expandSubjectId = 0L
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
@@ -151,23 +148,9 @@ class GradesListFragment : Fragment(), CoroutineScope {
         }
 
         adapter.onGradesEditorClick = { subject, semester ->
-            val otherSemester = subject.semesters.firstOrNull { it != semester }
-            var gradeSumOtherSemester = otherSemester?.averages?.normalWeightedSum
-            var gradeCountOtherSemester = otherSemester?.averages?.normalWeightedCount
-            if (gradeSumOtherSemester ?: 0f == 0f || gradeCountOtherSemester ?: 0f == 0f) {
-                gradeSumOtherSemester = otherSemester?.averages?.normalSum
-                gradeCountOtherSemester = otherSemester?.averages?.normalCount?.toFloat()
-            }
-
             activity.navigate(navTarget = NavTarget.GRADES_EDITOR, args = Bundle(
                     "subjectId" to subject.subjectId,
-                    "semester" to semester.number,
-                    "averageMode" to manager.yearAverageMode,
-                    "yearAverageBefore" to subject.averages.normalAvg,
-                    "gradeSumOtherSemester" to gradeSumOtherSemester,
-                    "gradeCountOtherSemester" to gradeCountOtherSemester,
-                    "averageOtherSemester" to otherSemester?.averages?.normalAvg,
-                    "finalOtherSemester" to otherSemester?.finalGrade?.value
+                    "semester" to semester.number
             ))
         }
 
@@ -380,34 +363,22 @@ class GradesListFragment : Fragment(), CoroutineScope {
             item.semesters.forEach { sem ->
                 manager.calculateAverages(sem.averages)
                 if (sem.number == 1) {
-                    sem.proposedGrade?.value?.let { sem1Proposed += it }
-                    sem.finalGrade?.value?.let {
-                        sem1Final += it
-                        sem1Expected += it
-                    } ?: run {
-                        sem.averages.normalAvg?.let { sem1Expected += manager.getRoundedGrade(it).toFloat() }
-                    }
+                    manager.getFinalGradeValue(sem.proposedGrade)?.let { sem1Proposed += it }
+                    manager.getFinalGradeValue(sem.finalGrade)?.let { sem1Final += it }
+                    getExpectedGrade(sem.finalGrade, sem.averages)?.let { sem1Expected += it }
                     sem.averages.pointAvgPercent?.let { sem1Point += it }
                 }
                 if (sem.number == 2) {
-                    sem.proposedGrade?.value?.let { sem2Proposed += it }
-                    sem.finalGrade?.value?.let {
-                        sem2Final += it
-                        sem2Expected += it
-                    } ?: run {
-                        sem.averages.normalAvg?.let { sem2Expected += manager.getRoundedGrade(it).toFloat() }
-                    }
+                    manager.getFinalGradeValue(sem.proposedGrade)?.let { sem2Proposed += it }
+                    manager.getFinalGradeValue(sem.finalGrade)?.let { sem2Final += it }
+                    getExpectedGrade(sem.finalGrade, sem.averages)?.let { sem2Expected += it }
                     sem.averages.pointAvgPercent?.let { sem2Point += it }
                 }
             }
             manager.calculateAverages(item.averages, item.semesters)
-            item.proposedGrade?.value?.let { yearlyProposed += it }
-            item.finalGrade?.value?.let {
-                yearlyFinal += it
-                yearlyExpected += it
-            } ?: run {
-                item.averages.normalAvg?.let { yearlyExpected += manager.getRoundedGrade(it).toFloat() }
-            }
+            manager.getFinalGradeValue(item.proposedGrade)?.let { yearlyProposed += it }
+            manager.getFinalGradeValue(item.finalGrade)?.let { yearlyFinal += it }
+            getExpectedGrade(item.finalGrade, item.averages)?.let { yearlyExpected += it }
             item.averages.pointAvgPercent?.let { yearlyPoint += it }
         }
 
@@ -431,24 +402,25 @@ class GradesListFragment : Fragment(), CoroutineScope {
         return (items + stats).toMutableList()
     }
 
+    /**
+     * Get the final grade's value or, if there's no final grade yet,
+     * the grade expected from the average. A final grade without
+     * a numeric value excludes the subject from the average.
+     */
+    private fun getExpectedGrade(finalGrade: Grade?, averages: GradesAverages): Float? {
+        if (finalGrade != null)
+            return manager.getFinalGradeValue(finalGrade)
+        return averages.normalAvg?.let { manager.getRoundedGrade(it).toFloat() }
+    }
+
     private fun countGrade(grade: Grade, averages: GradesAverages) {
-        val value = manager.getGradeValue(grade)
-        val weight = manager.getGradeWeight(dontCountEnabled, dontCountGrades, grade)
         when (grade.type) {
             Grade.TYPE_NORMAL -> {
-                if (grade.value > 0f) {
-                    // count to the arithmetic average
-                    // only if value more than 0
-                    // to exclude "+", "-", "np" etc.
-                    averages.normalSum += value
-                    averages.normalCount++
-                }
-                averages.normalWeightedSum += value * weight
-                averages.normalWeightedCount += weight
+                manager.countNormalGrade(grade.name, grade.value, grade.weight, averages)
             }
             Grade.TYPE_POINT_AVG -> {
                 averages.pointAvgSum += grade.value
-                averages.pointAvgMax += grade.valueMax ?: value
+                averages.pointAvgMax += grade.valueMax ?: manager.getGradeValue(grade)
             }
             Grade.TYPE_POINT_SUM -> {
                 averages.pointSum += grade.value

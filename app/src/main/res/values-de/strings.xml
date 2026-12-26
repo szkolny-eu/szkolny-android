@@ -413,6 +413,11 @@
     <string name="grades_editor_change_weight">Gewicht ändern</string>
     <string name="grades_editor_modify_help">Schieben Sie den Grad nach links, um ihn zu ändern oder zu entfernen. Klicken Sie auf die Schaltfläche unten, um eine neue Note hinzuzufügen</string>
     <string name="grades_editor_new_grade">Neue Note</string>
+    <string name="grades_editor_invalid_number">Geben Sie eine gültige Zahl ein</string>
+    <string name="grades_editor_required_grade">Welche Note brauche ich?</string>
+    <string name="grades_editor_required_grade_average">Geben Sie den gewünschten Semesterdurchschnitt ein</string>
+    <string name="grades_editor_required_grade_format">Für einen Durchschnitt von %1$s brauchen Sie mindestens die Note %2$s (Gewicht %3$s).</string>
+    <string name="grades_editor_required_grade_impossible_format">Eine einzelne Note mit Gewicht %2$s reicht für einen Durchschnitt von %1$s nicht aus.</string>
     <string name="grades_editor_restore">Alle wiederherstellen</string>
     <string name="grades_editor_semester_average_after">Semesterdurchschnitt nach Änderungen:</string>
     <string name="grades_editor_semester_average_before">Ihr Semesterdurchschnitt:</string>

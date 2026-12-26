@@ -413,6 +413,11 @@
     <string name="grades_editor_change_weight">Change weight</string>
     <string name="grades_editor_modify_help">Slide the grade left to change or remove it. Click the button below to add a new grade.</string>
     <string name="grades_editor_new_grade">New grade</string>
+    <string name="grades_editor_invalid_number">Enter a valid number</string>
+    <string name="grades_editor_required_grade">What grade do I need?</string>
+    <string name="grades_editor_required_grade_average">Enter the semester average you want to reach</string>
+    <string name="grades_editor_required_grade_format">To have an average of %1$s, you need at least the grade %2$s (weight %3$s).</string>
+    <string name="grades_editor_required_grade_impossible_format">A single grade with weight %2$s is not enough to have an average of %1$s.</string>
     <string name="grades_editor_restore">Restore all</string>
     <string name="grades_editor_semester_average_after">Semester average after changes:</string>
     <string name="grades_editor_semester_average_before">Your semester average:</string>
